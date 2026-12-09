@@ -1,6 +1,6 @@
 const express=require('express'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),db=require('./db');
 const app=express(),KEY=process.env.JWT_SECRET;
-app.use(express.json());app.use(express.static('public'));
+app.use(express.json({limit:'5mb'}));app.use(express.static('public'));
 const h=f=>(q,r)=>f(q,r).catch(e=>{console.error(e);r.status(500).json({error:'Server error'})});
 const auth=role=>(q,r,next)=>{try{q.user=jwt.verify((q.headers.authorization||'').slice(7),KEY);if(role&&q.user.role!==role)return r.status(403).json({error:'Not allowed'});next()}catch{r.status(401).json({error:'Please log in again'})}};
 const USER='username u,name,email em,phone ph,address ad,since';
@@ -23,7 +23,7 @@ app.post('/api/login',h(async(q,r)=>{
 }));
 app.get('/api/data',auth(),h(async(q,r)=>{
   const adm=q.user.role==='admin',a=adm?[]:[q.user.u];
-  const P=(await db.query('SELECT sku,name n,category c,price::float p,stock s,alert a,color bg FROM products ORDER BY sku')).rows;
+  const P=(await db.query('SELECT sku,name n,category c,price::float p,stock s,alert a,color bg,image_url img FROM products ORDER BY sku')).rows;
   const O=(await db.query(`SELECT id,username own,customer who,phone ph,email em,items it,type ty,qty n,total::float t,status st,created d FROM orders ${adm?'':'WHERE username=$1'} ORDER BY created DESC`,a)).rows;
   const U=(await db.query(`SELECT ${USER} FROM users WHERE ${adm?"role='customer'":'username=$1'}`,a)).rows.map(x=>({...x,base:{o:0,t:0,l:'—'}}));
   const AU=adm?(await db.query('SELECT at t,action a,item n,details d FROM audit_logs ORDER BY at DESC')).rows:[];
@@ -43,7 +43,7 @@ app.put('/api/admin',auth('admin'),h(async(q,r)=>{
   const c=await db.connect();
   try{
     await c.query('BEGIN');await c.query('DELETE FROM products');await c.query('DELETE FROM audit_logs');
-    for(const p of q.body.P)await c.query('INSERT INTO products VALUES($1,$2,$3,$4,$5,$6,$7)',[p.sku,p.n,p.c,p.p,p.s,p.a,p.bg]);
+    for(const p of q.body.P)await c.query('INSERT INTO products(sku,name,category,price,stock,alert,color,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[p.sku,p.n,p.c,p.p,p.s,p.a,p.bg,p.img||null]);
     for(const a of q.body.AU)await c.query('INSERT INTO audit_logs(at,action,item,details) VALUES($1,$2,$3,$4)',[a.t,a.a,a.n,a.d]);
     await c.query('COMMIT');r.json({ok:true});
   }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}

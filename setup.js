@@ -4,6 +4,6 @@ const items=[['HH-1001','Claw hammer 16 oz','Hand tools',285,24,10,'#F2E6B8'],['
   await db.query(fs.readFileSync('schema.sql','utf8'));
   await db.query("INSERT INTO users(username,password_hash,role,name) VALUES('admin',$1,'admin','Admin') ON CONFLICT DO NOTHING",[await bcrypt.hash(process.env.ADMIN_PASSWORD,10)]);
   if(!(await db.query('SELECT 1 FROM products LIMIT 1')).rowCount)
-    for(const i of items) await db.query('INSERT INTO products VALUES($1,$2,$3,$4,$5,$6,$7)',i);
+    for(const i of items) await db.query('INSERT INTO products(sku,name,category,price,stock,alert,color) VALUES($1,$2,$3,$4,$5,$6,$7)',i);
   console.log('Database ready');await db.end();
 })().catch(e=>{console.error(e);process.exit(1)});

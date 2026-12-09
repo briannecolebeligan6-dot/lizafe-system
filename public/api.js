@@ -1,5 +1,5 @@
 let token='',busy=false,raw='',last={};
-const api=async(m,u,b)=>{const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j};
+const api=async(m,u,b)=>{const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b&&JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){throw Error('Server error')};if(!r.ok)throw Error(j.error||'Server error');return j};
 const snap=()=>({adm:JSON.stringify([P,AU]),st:Object.fromEntries(O.map(o=>[o.id,o.st])),me:JSON.stringify(S.user)});
 async function load(force){
   const d=await api('GET','data'),s=JSON.stringify(d);
@@ -13,7 +13,7 @@ save=async function(){
   const now=snap(),jobs=[];
   if(S.admin){
     if(now.adm!=last.adm)jobs.push(()=>api('PUT','admin',{P,AU}));
-    O.forEach(o=>{if(last.st[o.id]!=o.st)jobs.push(()=>api('PATCH','orders/'+o.id,{st:o.st}))});
+    O.forEach(o=>{if(!last||!last.st||last.st[o.id]!=o.st)jobs.push(()=>api('PATCH','orders/'+o.id,{st:o.st}))});
   }else{
     O.filter(o=>!o.ok).forEach(o=>jobs.push(async()=>{o.id=(await api('POST','orders',o)).id;o.ok=1;R()}));
     if(now.me!=last.me)jobs.push(()=>api('PUT','me',S.user));
