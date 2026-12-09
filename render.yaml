@@ -1,0 +1,17 @@
+databases:
+  - name: lizafe-db
+    plan: free
+services:
+  - type: web
+    name: lizafe-hardware
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run setup && npm start
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: lizafe-db, property: connectionString}
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
